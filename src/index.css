@@ -1,12 +1,12 @@
 :root {
   font-family:
-    Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  /* color: #f8fafc;
+  color: #0f172a;
   background:
-    radial-gradient(circle at top left, rgba(127, 140, 255, 0.35), transparent 32%),
-    linear-gradient(180deg, #111827 0%, #020617 100%); */
+    radial-gradient(circle at top left, rgba(251, 146, 60, 0.16), transparent 30%),
+    linear-gradient(180deg, #fff7ed 0%, #ffffff 100%);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -33,34 +33,51 @@ code {
   font: inherit;
 }
 
+code {
+  color: #475569;
+}
 
 .app-shell {
   min-height: 100vh;
   padding: 2rem;
+  padding-bottom: 17rem;
   display: grid;
-  grid-template-rows: 1fr auto;
-  gap: 1.5rem;
-  margin-left: 3
+  align-content: start;
+  gap: 1.25rem;
 }
 
+.checkpoint-banner,
+.player-card,
+.waveform-card {
+  width: min(100%, 1080px);
+  margin-inline: auto;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.08);
+}
+
+.checkpoint-banner {
+  border-radius: 22px;
+  padding: 1rem 1.25rem;
+  color: #9a3412;
+  background: rgba(255, 237, 213, 0.96);
+}
 
 .player-card {
-    margin-left: 320px;
-    border-radius: 28px;
-    padding: 2rem;
-    padding-bottom: 100px;
-    display: flex;
-    gap: 1.5rem;
-    align-content: flex-end;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: flex-end;
+  border-radius: 28px;
+  padding: 2rem;
+  display: grid;
+  gap: 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
 }
 
 .player-copy {
   display: grid;
   gap: 0.75rem;
-  max-width: 44rem;
+  max-width: 48rem;
 }
 
 .eyebrow {
@@ -68,20 +85,19 @@ code {
   text-transform: uppercase;
   letter-spacing: 0.24em;
   font-size: 0.75rem;
-  color: #a5b4fc;
+  color: #ea580c;
 }
 
 h1 {
   margin: 0;
-  font-size: clamp(2rem, 5vw, 4.25rem);
-  line-height: 0.98;
+  font-size: clamp(2rem, 5vw, 3.8rem);
+  line-height: 1;
 }
 
 .description,
 .helper-text {
   margin: 0;
-  /* color: #cbd5e1; */
-  max-width: 46rem;
+  color: #475569;
 }
 
 .control-row,
@@ -98,11 +114,20 @@ h1 {
   padding: 0.9rem 1.5rem;
   min-width: 7.5rem;
   font-weight: 700;
-  color: #f8fafc;
+  color: #ffffff;
   background: linear-gradient(135deg, #ff6a3d, #ff9966);
   cursor: pointer;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease,
+    opacity 150ms ease;
+  box-shadow: 0 18px 35px rgba(255, 106, 61, 0.3);
 }
 
+.transport-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 24px 40px rgba(255, 106, 61, 0.38);
+}
 
 .transport-button:disabled {
   cursor: not-allowed;
@@ -116,13 +141,13 @@ h1 {
   gap: 0.55rem;
   border-radius: 999px;
   padding: 0.75rem 1rem;
-  background: rgba(30, 41, 59, 0.9);
-  color: #e2e8f0;
+  background: #f1f5f9;
+  color: #0f172a;
   font-variant-numeric: tabular-nums;
 }
 
 .timing-separator {
-  color: #64748b;
+  color: #94a3b8;
 }
 
 .status-pill {
@@ -130,31 +155,37 @@ h1 {
   align-items: center;
   border-radius: 999px;
   padding: 0.45rem 0.8rem;
-  background: rgba(148, 163, 184);
-  color: #cbd5e1;
+  background: #f1f5f9;
+  color: #334155;
 }
 
 .status-pill-ready {
-  background: rgba(34, 197, 94);
-  color: black;
+  background: #dcfce7;
+  color: #166534;
 }
 
 .helper-text-error {
-  color: #fda4af;
+  color: #be123c;
 }
 
 .waveform-card {
-  border-radius: 30px 30px 0 0;
+  border-radius: 28px;
   padding: 1rem 1.25rem 1.5rem;
   position: fixed;
+  left: 50%;
   bottom: 0;
-  left: 350px;
-  width: calc(100% - 370px);
+  transform: translateX(-50%);
+  z-index: 10;
+}
+
+.waveform-stage {
+  position: relative;
 }
 
 .waveform-panel {
+    padding-top: 30px;
   width: 100%;
-  /* min-height: 220px; */
+  /* min-height: 180px; */
 }
 
 .waveform-panel wave {
@@ -166,16 +197,65 @@ h1 {
   cursor: pointer;
 }
 
+.checkpoint-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.checkpoint-marker {
+  position: absolute;
+  top: 0.25rem;
+  bottom: 0.25rem;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+}
+
+.checkpoint-marker-line {
+    order: 2;
+    width: 2px;
+    height: 100px;
+    background: #ff8b5b;
+}
+
+.checkpoint-marker-label {
+  order: 1;
+  width: 1.7rem;
+  height: 1.7rem;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  color: #0f172a;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.checkpoint-marker-active .checkpoint-marker-line {
+  background: #f97316;
+}
+
+.checkpoint-marker-active .checkpoint-marker-label {
+  background: #f97316;
+  border-color: #fdba74;
+  color: #ffffff;
+}
+
 @media (max-width: 720px) {
   .app-shell {
     padding: 1rem;
+    padding-bottom: 15rem;
   }
 
-  .player-card {
-    padding: 1.5rem;
-  }
-
+  .player-card,
   .waveform-card {
-    padding-inline: 0.75rem;
+    padding: 1.25rem;
+  }
+
+  h1 {
+    font-size: clamp(1.8rem, 8vw, 2.6rem);
   }
 }

@@ -1,8 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import WaveSurfer from 'wavesurfer.js'
+import checkpointData from './checkpoints.json'
 
 const TRACK_FILE_NAME = 'louisarmstrong.mp3'
 const TRACK_URL = `${import.meta.env.BASE_URL}${TRACK_FILE_NAME}`
+const CHECKPOINT_EPSILON = 0.15
+
+type Checkpoint = {
+  id: string
+  time: number
+  message: string
+}
 
 function formatTime(totalSeconds: number) {
   if (!Number.isFinite(totalSeconds) || totalSeconds < 0) {
@@ -18,13 +26,28 @@ function formatTime(totalSeconds: number) {
 export default function App() {
   const waveformRef = useRef<HTMLDivElement | null>(null)
   const wavesurferRef = useRef<WaveSurfer | null>(null)
+  const previousTimeRef = useRef(0)
   const [isReady, setIsReady] = useState(false)
   const [isPlaying, setIsPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [errorMessage, setErrorMessage] = useState('')
+  const [activeCheckpointId, setActiveCheckpointId] = useState<string | null>(null)
+  const [checkpointBanner, setCheckpointBanner] = useState<string>('')
 
   const trackUrl = useMemo(() => TRACK_URL, [])
+  const checkpoints = useMemo(
+    () =>
+      [...(checkpointData as Checkpoint[])].sort((left, right) => left.time - right.time),
+    [],
+  )
+  const visibleCheckpoints = useMemo(
+    () =>
+      checkpoints.filter(
+        (checkpoint) => checkpoint.time >= 0 && (duration === 0 || checkpoint.time <= duration),
+      ),
+    [checkpoints, duration],
+  )
 
   useEffect(() => {
     const container = waveformRef.current
@@ -39,7 +62,7 @@ export default function App() {
       height: 100,
       waveColor: '#7f8cff',
       progressColor: '#ff6a3d',
-      cursorColor: '#f8fafc',
+      cursorColor: 'black',
       cursorWidth: 2,
       barWidth: 3,
       barGap: 2,
@@ -55,6 +78,9 @@ export default function App() {
     setCurrentTime(0)
     setDuration(0)
     setErrorMessage('')
+    setActiveCheckpointId(null)
+    setCheckpointBanner('')
+    previousTimeRef.current = 0
 
     waveSurfer.on('ready', () => {
       setIsReady(true)
@@ -96,8 +122,39 @@ export default function App() {
     }
   }, [trackUrl])
 
+  useEffect(() => {
+    const previousTime = previousTimeRef.current
+    const nextTime = currentTime
+
+    if (!isReady) {
+      previousTimeRef.current = nextTime
+      return
+    }
+
+    if (nextTime + CHECKPOINT_EPSILON < previousTime) {
+      setActiveCheckpointId(null)
+      setCheckpointBanner('')
+      previousTimeRef.current = nextTime
+      return
+    }
+
+    const crossedCheckpoint = visibleCheckpoints
+      .filter(
+        (checkpoint) =>
+          checkpoint.time > previousTime + CHECKPOINT_EPSILON &&
+          checkpoint.time <= nextTime + CHECKPOINT_EPSILON,
+      )
+      .at(-1)
+
+    if (crossedCheckpoint) {
+      setActiveCheckpointId(crossedCheckpoint.id)
+      setCheckpointBanner(crossedCheckpoint.message)
+    }
+
+    previousTimeRef.current = nextTime
+  }, [currentTime, isReady, visibleCheckpoints])
+
   const handleTogglePlayback = async () => {
-    console.log(currentTime);
     const waveSurfer = wavesurferRef.current
 
     if (!waveSurfer || !isReady) {
@@ -109,8 +166,13 @@ export default function App() {
 
   return (
     <main className="app-shell">
-      <section className="player-card">
+      {checkpointBanner ? (
+        <aside className="checkpoint-banner" aria-live="assertive">
+          {checkpointBanner}
+        </aside>
+      ) : null}
 
+      <section className="player-card">
         <div className="control-row">
           <button
             className="transport-button"
@@ -135,19 +197,46 @@ export default function App() {
             {isReady ? 'Ready to play' : 'Loading waveform...'}
           </span>
           <code>{trackUrl}</code>
+          <span className="status-pill">{visibleCheckpoints.length} checkpoints</span>
         </div>
 
         {errorMessage ? (
-            <p className="helper-text helper-text-error">
-                {errorMessage} Add an MP3 at <code>public/{TRACK_FILE_NAME}</code> or
-                update <code>TRACK_FILE_NAME</code> in <code>src/App.tsx</code>.
-            </p>
-            ) : null
+          <p className="helper-text helper-text-error">
+            {errorMessage} Add an MP3 at <code>public/{TRACK_FILE_NAME}</code> or
+            update <code>TRACK_FILE_NAME</code> in <code>src/App.tsx</code>.
+          </p>
+        ) : ''
         }
       </section>
 
       <section className="waveform-card" aria-label="Audio waveform panel">
-        <div ref={waveformRef} className="waveform-panel" />
+        <div className="waveform-stage">
+          <div ref={waveformRef} className="waveform-panel" />
+
+          {duration > 0 ? (
+            <div className="checkpoint-overlay" aria-hidden="true">
+              {visibleCheckpoints.map((checkpoint, index) => {
+                const offset = `${(checkpoint.time / duration) * 100}%`
+
+                return (
+                  <div
+                    key={checkpoint.id}
+                    className={`checkpoint-marker ${
+                      activeCheckpointId === checkpoint.id
+                        ? 'checkpoint-marker-active'
+                        : ''
+                    }`}
+                    style={{ left: offset }}
+                    title={`${index + 1}. ${formatTime(checkpoint.time)} - ${checkpoint.message}`}
+                  >
+                    <span className="checkpoint-marker-line" />
+                    <span className="checkpoint-marker-label">{index + 1}</span>
+                  </div>
+                )
+              })}
+            </div>
+          ) : null}
+        </div>
       </section>
     </main>
   )

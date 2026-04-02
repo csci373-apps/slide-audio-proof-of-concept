@@ -1,0 +1,27 @@
+[
+  {
+    "id": "intro",
+    "time": 18,
+    "message": "Checkpoint 1 reached: the opening phrase is underway."
+  },
+  {
+    "id": "verse",
+    "time": 76,
+    "message": "Checkpoint 2 reached: the first vocal section has arrived."
+  },
+  {
+    "id": "bridge",
+    "time": 154,
+    "message": "Checkpoint 3 reached: the middle passage is playing now."
+  },
+  {
+    "id": "solo",
+    "time": 250,
+    "message": "Checkpoint 4 reached: the late instrumental moment has arrived."
+  },
+  {
+    "id": "outro",
+    "time": 320,
+    "message": "Checkpoint 5 reached: the track is heading into the outro."
+  }
+]
