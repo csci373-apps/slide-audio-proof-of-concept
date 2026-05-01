@@ -1,3 +1,4 @@
+@import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css');
 @import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&family=Urbanist:wght@100..900&display=swap');
 
 :root {
@@ -173,6 +174,10 @@ code {
   overflow: hidden;
 }
 
+.checkpoint-slide-surface-editor {
+  overflow-y: auto;
+}
+
 .checkpoint-slide-surface-header {
   display: grid;
   gap: 0.5rem;
@@ -181,6 +186,7 @@ code {
 .checkpoint-slide-kicker,
 .checkpoint-slide-title {
   margin: 0;
+  margin-bottom: 10px;
 }
 
 .checkpoint-slide-kicker {
@@ -215,11 +221,11 @@ code {
 .checkpoint-bullet-list {
   list-style: none;
   margin: 0;
-  /* padding: 0.5rem 0.75rem 0.5rem 0.3rem; */
+  padding: 0;
   display: grid;
   align-content: start;
   gap: 1rem;
-  overflow-y: auto;
+  /* overflow-y: auto; */
 }
 
 .checkpoint-bullet-item {
@@ -276,6 +282,58 @@ code {
   color: #475569;
 }
 
+.checkpoint-editor-list {
+  overflow: visible;
+}
+
+.checkpoint-editor-item {
+  display: block;
+  padding: 0;
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+
+.checkpoint-editor-card,
+.checkpoint-editor-title-card {
+  border-radius: 18px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
+  position: relative
+}
+
+.checkpoint-editor-card {
+  padding: 1rem 1rem 1rem 1.1rem;
+}
+
+.checkpoint-editor-title-card {
+  padding: 2.5rem 1rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.checkpoint-editor-title-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.checkpoint-editor-title-copy {
+  display: flex;
+  flex: 1 1 24rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  /* flex-wrap: wrap; */
+}
+
+.checkpoint-slide-title-editor {
+  margin: 0;
+}
+
 .checkpoint-slide-item {
   position: relative;
   display: flex;
@@ -308,33 +366,54 @@ code {
   color: #64748b;
 }
 
+.checkpoint-slide-item-pending .checkpoint-bullet-body-editor,
+.checkpoint-slide-item-pending .checkpoint-slide-title-editor {
+  color: #64748b;
+}
+
 .checkpoint-slide-item-pending .checkpoint-slide-assignment {
   color: #94a3b8;
   border-color: rgba(226, 232, 240, 0.9);
 }
 
 .checkpoint-slide-item-active {
-  border-color: #3c5e9666;
-  box-shadow: 0 0 0 2px rgba(251, 146, 60, 0.12);
-  opacity: 1;
+    border-color: #3c5e9666;
+    box-shadow: 0 0 0 2px rgba(251, 146, 60, 1);
+    opacity: 1;
+    border-radius: 16px;
 }
 
 .checkpoint-slide-number {
-    position: absolute;
-    top: -1.5rem;
-    left: -3rem;
-    color: white;
-    font-size: 0.8rem;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    width: 30px;
-    height: 30px;
-    border-radius: 20px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
+  position: absolute;
+  top: 0.35rem;
+  left: 0.55rem;
+  color: white;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  width: 30px;
+  height: 30px;
+  border-radius: 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.checkpoint-slide-number-inline {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border-radius: 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: 0 0 auto;
+  background: #3c5e96;
+  color: #ffffff;
+  top: -10px;
+  left: -15px;
 }
 
 .checkpoint-slide-copy {
@@ -356,7 +435,6 @@ code {
   align-items: flex-start;
   gap: 0.75rem;
   flex: 1 1 24rem;
-  position: relative;
 }
 
 .content-block-controls {
@@ -382,6 +460,10 @@ code {
   color: #7c2d12;
 }
 
+.checkpoint-bullet-body-editor {
+  max-width: 58ch;
+}
+
 .checkpoint-slide-assignment {
   margin: 0;
   color: #64748b;
@@ -397,11 +479,11 @@ code {
 .content-block-menu-button {
   border: 1px solid #cbd5e1;
   border-radius: 10px;
-  min-width: 4.5rem;
+  min-width: 2rem;
   height: 2rem;
   display: inline-grid;
   place-items: center;
-  padding-inline: 0.8rem;
+  padding: 0;
   background: #ffffff;
   color: #334155;
   cursor: pointer;
@@ -409,6 +491,12 @@ code {
   font-size: 0.8rem;
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.content-block-action-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+  display: block;
 }
 
 .content-block-menu-button-danger {

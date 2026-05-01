@@ -34,93 +34,156 @@ export function SlideEditor({
     onSelectBlock,
     revealedCheckpointIds,
 }: SlideEditorProps) {
-    return (
-        <div className="checkpoint-slide-elements">
-            {contentBlocks.map((block) => {
-                const isAssignedToActiveCheckpoint =
-                    block.checkpointId !== null &&
-                    block.checkpointId === activeCheckpointId
-                const isEditorActive = activeEditorBlockId === block.id
-                const isTriggered =
-                    block.checkpointId === null ||
-                    revealedCheckpointIds.includes(block.checkpointId)
-                const actionLabel =
-                    block.role === 'title' ? 'Update title' : 'Update'
+    const titleBlock =
+        contentBlocks.find((block) => block.role === 'title') ?? null
+    const bodyBlocks = contentBlocks.filter((block) => block.role !== 'title')
 
-                return (
-                    <article
-                        key={block.id}
-                        id={block.id}
-                        className={`checkpoint-slide-item ${
-                            isAssignedToActiveCheckpoint || isEditorActive
-                                ? 'checkpoint-slide-item-active'
-                                : ''
-                        } ${
-                            isTriggered
-                                ? 'checkpoint-slide-item-triggered'
-                                : 'checkpoint-slide-item-pending'
-                        }`}
-                        onClick={() => {
-                            onSelectBlock(block)
+    const renderActionButtons = (block: ContentBlock) => {
+        if (block.checkpointId) {
+            return (
+                <>
+                    <button
+                        type="button"
+                        className="content-block-menu-button"
+                        aria-label="Update checkpoint to current playhead"
+                        onClick={(event) => {
+                            event.stopPropagation()
+                            onUpdateCheckpointForBlock(block.id)
                         }}
                     >
-                        <div className="checkpoint-slide-copy">
-                            <div className="checkpoint-slide-copy-header">
-                                <div className="checkpoint-slide-copy-title-group">
-                                    <span className="checkpoint-slide-number">
-                                        {formatBlockLabel(block.order)}
-                                    </span>
-                                    <p className="checkpoint-slide-message">
-                                        {block.content}
-                                    </p>
-                                </div>
-                                <div className="content-block-controls">
-                                    <p className="checkpoint-slide-assignment">
-                                        {block.checkpointId
-                                            ? ''
-                                            : 'Always visible'}
-                                    </p>
-                                    {block.checkpointId ? (
-                                        <>
-                                            <button
-                                                type="button"
-                                                className="content-block-menu-button"
-                                                onClick={(event) => {
-                                                    event.stopPropagation()
-                                                    onUpdateCheckpointForBlock(block.id)
-                                                }}
-                                            >
-                                                {actionLabel}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className="content-block-menu-button content-block-menu-button-danger"
-                                                onClick={(event) => {
-                                                    event.stopPropagation()
-                                                    onDeleteCheckpointForBlock(block.id)
-                                                }}
-                                            >
-                                                Delete
-                                            </button>
-                                        </>
-                                    ) : (
-                                        <button
-                                            type="button"
-                                            className="content-block-menu-button"
-                                            onClick={(event) => {
-                                                event.stopPropagation()
-                                                onAddCheckpointForBlock(block.id)
-                                            }}
-                                        >
-                                            Add
-                                        </button>
-                                    )}
+                        <i
+                            className="fa-solid fa-map-pin content-block-action-icon"
+                            aria-hidden="true"
+                        />
+                    </button>
+                    <button
+                        type="button"
+                        className="content-block-menu-button content-block-menu-button-danger"
+                        aria-label="Delete checkpoint"
+                        onClick={(event) => {
+                            event.stopPropagation()
+                            onDeleteCheckpointForBlock(block.id)
+                        }}
+                    >
+                        <i
+                            className="fa-solid fa-trash content-block-action-icon"
+                            aria-hidden="true"
+                        />
+                    </button>
+                </>
+            )
+        }
+
+        return (
+            <button
+                type="button"
+                className="content-block-menu-button"
+                aria-label="Add checkpoint at current playhead"
+                onClick={(event) => {
+                    event.stopPropagation()
+                    onAddCheckpointForBlock(block.id)
+                }}
+            >
+                <i
+                    className="fa-solid fa-plus content-block-action-icon"
+                    aria-hidden="true"
+                />
+            </button>
+        )
+    }
+
+    const renderAssignment = (block: ContentBlock) =>
+        block.checkpointId ? '' : 'Always visible'
+
+    return (
+        <div className="checkpoint-slide-stage">
+            <div className="checkpoint-slide-surface checkpoint-slide-surface-editor">
+                <div className="checkpoint-slide-surface-header">
+                    <p className="checkpoint-slide-kicker">Audio-synced slide</p>
+                    {titleBlock ? (
+                        <article
+                            id={titleBlock.id}
+                            className={`checkpoint-editor-title-card ${
+                                activeEditorBlockId === titleBlock.id
+                                    ? 'checkpoint-slide-item-active'
+                                    : ''
+                            }`}
+                            onClick={() => {
+                                onSelectBlock(titleBlock)
+                            }}
+                        >
+                            <div className="checkpoint-editor-title-card-header">
+                                <span className="checkpoint-slide-number checkpoint-slide-number-inline">
+                                    {formatBlockLabel(titleBlock.order)}
+                                </span>
+                                <div className="checkpoint-editor-title-copy">
+                                    <h2 className="checkpoint-slide-title checkpoint-slide-title-editor">
+                                        {titleBlock.content}
+                                    </h2>
+                                    <div className="content-block-controls">
+                                        <p className="checkpoint-slide-assignment">
+                                            {renderAssignment(titleBlock)}
+                                        </p>
+                                        {renderActionButtons(titleBlock)}
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    </article>
-                )
-            })}
+                        </article>
+                    ) : null}
+                </div>
+
+                <ul className="checkpoint-bullet-list checkpoint-editor-list">
+                    {bodyBlocks.map((block) => {
+                        const isAssignedToActiveCheckpoint =
+                            block.checkpointId !== null &&
+                            block.checkpointId === activeCheckpointId
+                        const isEditorActive = activeEditorBlockId === block.id
+                        const isTriggered =
+                            block.checkpointId === null ||
+                            revealedCheckpointIds.includes(block.checkpointId)
+
+                        return (
+                            <li
+                                key={block.id}
+                                id={block.id}
+                                className={`checkpoint-bullet-item checkpoint-editor-item ${
+                                    isAssignedToActiveCheckpoint || isEditorActive
+                                        ? 'checkpoint-slide-item-active'
+                                        : ''
+                                } ${
+                                    isTriggered
+                                        ? 'checkpoint-slide-item-triggered'
+                                        : 'checkpoint-slide-item-pending'
+                                }`}
+                                onClick={() => {
+                                    onSelectBlock(block)
+                                }}
+                            >
+                                <div className="checkpoint-editor-card">
+                                    <div className="checkpoint-slide-copy-header">
+                                        <div className="checkpoint-slide-copy-title-group">
+                                            <span className="checkpoint-slide-number checkpoint-slide-number-inline">
+                                                {formatBlockLabel(block.order)}
+                                            </span>
+                                            <div className="checkpoint-bullet-copy">
+                                                <p className="checkpoint-bullet-body checkpoint-bullet-body-editor">
+                                                    {block.content}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="content-block-controls">
+                                            <p className="checkpoint-slide-assignment">
+                                                {renderAssignment(block)}
+                                            </p>
+                                            {renderActionButtons(block)}
+                                        </div>
+                                    </div>
+                                </div>
+                            </li>
+                        )
+                    })}
+                </ul>
+            </div>
         </div>
     )
 }
