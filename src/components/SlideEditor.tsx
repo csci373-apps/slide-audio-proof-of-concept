@@ -1,17 +1,14 @@
-import { formatTime } from '../formatTime'
-import type { Checkpoint, ContentBlock } from '../slideTypes'
+import type { ContentBlock } from '../slideTypes'
 
 type SlideEditorProps = {
     activeCheckpointId: string | null
     activeEditorBlockId: string | null
-    checkpointLabelById: Record<string, string>
     contentBlocks: ContentBlock[]
     onAddCheckpointForBlock: (contentBlockId: string) => void
     onDeleteCheckpointForBlock: (contentBlockId: string) => void
     onUpdateCheckpointForBlock: (contentBlockId: string) => void
     onSelectBlock: (block: ContentBlock) => void
     revealedCheckpointIds: string[]
-    visibleCheckpoints: Checkpoint[]
 }
 
 function formatBlockLabel(order: number) {
@@ -30,14 +27,12 @@ function formatBlockLabel(order: number) {
 export function SlideEditor({
     activeCheckpointId,
     activeEditorBlockId,
-    checkpointLabelById,
     contentBlocks,
     onAddCheckpointForBlock,
     onDeleteCheckpointForBlock,
     onUpdateCheckpointForBlock,
     onSelectBlock,
     revealedCheckpointIds,
-    visibleCheckpoints,
 }: SlideEditorProps) {
     return (
         <div className="checkpoint-slide-elements">
@@ -49,9 +44,8 @@ export function SlideEditor({
                 const isTriggered =
                     block.checkpointId === null ||
                     revealedCheckpointIds.includes(block.checkpointId)
-                const assignedCheckpoint = visibleCheckpoints.find(
-                    (checkpoint) => checkpoint.id === block.checkpointId,
-                )
+                const actionLabel =
+                    block.role === 'title' ? 'Update title' : 'Update'
 
                 return (
                     <article
@@ -96,7 +90,7 @@ export function SlideEditor({
                                                     onUpdateCheckpointForBlock(block.id)
                                                 }}
                                             >
-                                                Update
+                                                {actionLabel}
                                             </button>
                                             <button
                                                 type="button"

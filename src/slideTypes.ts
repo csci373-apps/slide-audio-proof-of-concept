@@ -6,10 +6,12 @@ export type CheckpointSeed = {
     message: string
 }
 
+export type ContentBlockRole = 'title' | 'bullet'
+
 export type ContentBlockSeed = {
     id: string
-    title: string
     content: string
+    role?: ContentBlockRole
     checkpointId: string | null
     defaultVisible: boolean
 }

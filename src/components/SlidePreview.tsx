@@ -16,7 +16,9 @@ export function SlidePreview({
             <div className="checkpoint-slide-surface">
                 <div className="checkpoint-slide-surface-header">
                     <p className="checkpoint-slide-kicker">Audio-synced slide</p>
-                    <h2 className="checkpoint-slide-title">{slideTitle}</h2>
+                    {slideTitle ? (
+                        <h2 className="checkpoint-slide-title">{slideTitle}</h2>
+                    ) : null}
                 </div>
 
                 {renderedContentBlocks.length === 0 ? (

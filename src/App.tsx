@@ -63,6 +63,7 @@ export default function App() {
     const [contentBlocks, setContentBlocks] = useState<ContentBlock[]>(() =>
         slideConfig.contentBlocks.map((block, index) => ({
             ...block,
+            role: block.role ?? 'bullet',
             order: index + 1,
         })),
     )
@@ -121,10 +122,31 @@ export default function App() {
 
         return contentBlocks.filter(
             (block) =>
-                block.defaultVisible ||
+                block.role !== 'title' &&
+                (block.defaultVisible ||
                 (block.checkpointId !== null &&
-                    revealedCheckpointIds.includes(block.checkpointId)),
+                    revealedCheckpointIds.includes(block.checkpointId))),
         )
+    }, [contentBlocks, mode, revealedCheckpointIds])
+    const visibleSlideTitle = useMemo(() => {
+        const titleBlock = contentBlocks.find(
+            (block) => block.role === 'title',
+        )
+
+        if (!titleBlock) {
+            return slideConfig.slideTitle
+        }
+
+        if (mode === 'edit') {
+            return titleBlock.content
+        }
+
+        const isVisible =
+            titleBlock.defaultVisible ||
+            (titleBlock.checkpointId !== null &&
+                revealedCheckpointIds.includes(titleBlock.checkpointId))
+
+        return isVisible ? titleBlock.content : ''
     }, [contentBlocks, mode, revealedCheckpointIds])
 
     useEffect(() => {
@@ -492,13 +514,12 @@ export default function App() {
                             <SlidePreview
                                 activeCheckpointId={activeCheckpointId}
                                 renderedContentBlocks={renderedContentBlocks}
-                                slideTitle={slideConfig.slideTitle}
+                                slideTitle={visibleSlideTitle}
                             />
                         ) : (
                             <SlideEditor
                                 activeCheckpointId={activeCheckpointId}
                                 activeEditorBlockId={activeEditorBlockId}
-                                checkpointLabelById={checkpointLabelById}
                                 contentBlocks={renderedContentBlocks}
                                 onAddCheckpointForBlock={addCheckpointForBlock}
                                 onDeleteCheckpointForBlock={deleteCheckpointForBlock}
@@ -508,7 +529,6 @@ export default function App() {
                                     setActiveCheckpointId(block.checkpointId)
                                 }}
                                 revealedCheckpointIds={revealedCheckpointIds}
-                                visibleCheckpoints={visibleCheckpoints}
                             />
                         )}
                     </div>

@@ -16,19 +16,29 @@
   ],
   "contentBlocks": [
     {
+      "id": "slide-title",
+      "role": "title",
+      "content": "You Can't Pour from an Empty Cup!",
+      "checkpointId": null,
+      "defaultVisible": true
+    },
+    {
       "id": "block-1",
+      "role": "bullet",
       "content": "You are the center of your child's universe.",
       "checkpointId": "bullet-1",
       "defaultVisible": false
     },
     {
       "id": "block-2",
+      "role": "bullet",
       "content": "If you have nothing left, you have nothing to give your child.",
       "checkpointId": "bullet-2",
       "defaultVisible": false
     },
     {
       "id": "block-3",
+      "role": "bullet",
       "content": "You must take care of yourself to take care of your child.",
       "checkpointId": "bullet-3",
       "defaultVisible": false
