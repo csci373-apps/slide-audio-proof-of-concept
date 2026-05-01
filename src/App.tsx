@@ -28,6 +28,19 @@ function clamp(value: number, minimum: number, maximum: number) {
     return Math.min(Math.max(value, minimum), maximum)
 }
 
+function formatCheckpointLabel(value: number) {
+    let label = ''
+    let current = value
+
+    while (current > 0) {
+        current -= 1
+        label = String.fromCharCode(65 + (current % 26)) + label
+        current = Math.floor(current / 26)
+    }
+
+    return label || '?'
+}
+
 const slideConfig = checkpointData as SlideConfig
 
 export default function App() {
@@ -57,7 +70,6 @@ export default function App() {
     const [revealedCheckpointIds, setRevealedCheckpointIds] = useState<string[]>([])
     const [draggedCheckpointId, setDraggedCheckpointId] = useState<string | null>(null)
     const [activeEditorBlockId, setActiveEditorBlockId] = useState<string | null>(null)
-    const [openMenuBlockId, setOpenMenuBlockId] = useState<string | null>(null)
     const [isAudioDockCollapsed, setIsAudioDockCollapsed] = useState(false)
 
     const trackUrl = useMemo(() => TRACK_URL, [])
@@ -73,6 +85,16 @@ export default function App() {
                     .map((block) => [block.checkpointId, block.order]),
             ) as Record<string, number>,
         [contentBlocks],
+    )
+    const checkpointLabelById = useMemo(
+        () =>
+            Object.fromEntries(
+                Object.entries(checkpointNumberById).map(([id, value]) => [
+                    id,
+                    formatCheckpointLabel(value),
+                ]),
+            ) as Record<string, string>,
+        [checkpointNumberById],
     )
     const visibleCheckpoints = useMemo(
         () =>
@@ -116,9 +138,9 @@ export default function App() {
             container,
             url: trackUrl,
             height: WAVEFORM_HEIGHT,
-            waveColor: '#7f8cff',
-            progressColor: '#ff6a3d',
-            cursorColor: 'transparent',
+            waveColor: '#ccc',
+            progressColor: '#7f8cff',
+            // cursorColor: 'transparent',
             cursorWidth: 0,
             barWidth: 3,
             barGap: 2,
@@ -195,7 +217,6 @@ export default function App() {
         if (mode === 'view') {
             setDraggedCheckpointId(null)
             setActiveEditorBlockId(null)
-            setOpenMenuBlockId(null)
         }
     }, [mode])
 
@@ -309,7 +330,6 @@ export default function App() {
         updateContentBlockAssignment(contentBlockId, nextCheckpointId)
         setActiveEditorBlockId(contentBlockId)
         setActiveCheckpointId(nextCheckpointId)
-        setOpenMenuBlockId(contentBlockId)
     }
 
     const deleteCheckpointForBlock = (contentBlockId: string) => {
@@ -338,7 +358,21 @@ export default function App() {
             setActiveCheckpointId(null)
         }
         setActiveEditorBlockId(contentBlockId)
-        setOpenMenuBlockId(contentBlockId)
+    }
+
+    const updateCheckpointForBlock = (contentBlockId: string) => {
+        const checkpointId =
+            contentBlocks.find((block) => block.id === contentBlockId)?.checkpointId ?? null
+
+        if (checkpointId === null) {
+            return
+        }
+
+        const nextTime = Number(clamp(currentTime, 0, duration || currentTime || 0).toFixed(2))
+
+        updateCheckpointTime(checkpointId, nextTime)
+        setActiveEditorBlockId(contentBlockId)
+        setActiveCheckpointId(checkpointId)
     }
 
     const getTimeFromPointer = (clientX: number) => {
@@ -358,7 +392,7 @@ export default function App() {
         event: ReactPointerEvent<HTMLDivElement>,
         checkpointId: string,
     ) => {
-        if (mode !== 'edit' || activeCheckpointId !== checkpointId) {
+        if (mode !== 'edit') {
             return
         }
 
@@ -373,6 +407,7 @@ export default function App() {
         event.currentTarget.setPointerCapture(event.pointerId)
 
         setDraggedCheckpointId(checkpointId)
+        setActiveCheckpointId(checkpointId)
         setActiveEditorBlockId(editorBlockByCheckpointId[checkpointId]?.id ?? null)
         updateCheckpointTime(checkpointId, nextTime)
     }
@@ -463,22 +498,15 @@ export default function App() {
                             <SlideEditor
                                 activeCheckpointId={activeCheckpointId}
                                 activeEditorBlockId={activeEditorBlockId}
-                                checkpointNumberById={checkpointNumberById}
+                                checkpointLabelById={checkpointLabelById}
                                 contentBlocks={renderedContentBlocks}
                                 onAddCheckpointForBlock={addCheckpointForBlock}
                                 onDeleteCheckpointForBlock={deleteCheckpointForBlock}
+                                onUpdateCheckpointForBlock={updateCheckpointForBlock}
                                 onSelectBlock={(block) => {
                                     setActiveEditorBlockId(block.id)
                                     setActiveCheckpointId(block.checkpointId)
-                                    setOpenMenuBlockId(null)
                                 }}
-                                onToggleBlockMenu={(blockId) => {
-                                    setActiveEditorBlockId(blockId)
-                                    setOpenMenuBlockId((currentId) =>
-                                        currentId === blockId ? null : blockId,
-                                    )
-                                }}
-                                openMenuBlockId={openMenuBlockId}
                                 revealedCheckpointIds={revealedCheckpointIds}
                                 visibleCheckpoints={visibleCheckpoints}
                             />
@@ -490,7 +518,7 @@ export default function App() {
 
             <WaveformPanel
                 activeCheckpointId={activeCheckpointId}
-                checkpointNumberById={checkpointNumberById}
+                checkpointLabelById={checkpointLabelById}
                 currentTime={currentTime}
                 draggedCheckpointId={draggedCheckpointId}
                 duration={duration}

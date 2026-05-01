@@ -4,27 +4,38 @@ import type { Checkpoint, ContentBlock } from '../slideTypes'
 type SlideEditorProps = {
     activeCheckpointId: string | null
     activeEditorBlockId: string | null
-    checkpointNumberById: Record<string, number>
+    checkpointLabelById: Record<string, string>
     contentBlocks: ContentBlock[]
     onAddCheckpointForBlock: (contentBlockId: string) => void
     onDeleteCheckpointForBlock: (contentBlockId: string) => void
+    onUpdateCheckpointForBlock: (contentBlockId: string) => void
     onSelectBlock: (block: ContentBlock) => void
-    onToggleBlockMenu: (blockId: string) => void
-    openMenuBlockId: string | null
     revealedCheckpointIds: string[]
     visibleCheckpoints: Checkpoint[]
+}
+
+function formatBlockLabel(order: number) {
+    let label = ''
+    let current = order
+
+    while (current > 0) {
+        current -= 1
+        label = String.fromCharCode(65 + (current % 26)) + label
+        current = Math.floor(current / 26)
+    }
+
+    return label || '?'
 }
 
 export function SlideEditor({
     activeCheckpointId,
     activeEditorBlockId,
-    checkpointNumberById,
+    checkpointLabelById,
     contentBlocks,
     onAddCheckpointForBlock,
     onDeleteCheckpointForBlock,
+    onUpdateCheckpointForBlock,
     onSelectBlock,
-    onToggleBlockMenu,
-    openMenuBlockId,
     revealedCheckpointIds,
     visibleCheckpoints,
 }: SlideEditorProps) {
@@ -36,7 +47,7 @@ export function SlideEditor({
                     block.checkpointId === activeCheckpointId
                 const isEditorActive = activeEditorBlockId === block.id
                 const isTriggered =
-                    block.checkpointId !== null &&
+                    block.checkpointId === null ||
                     revealedCheckpointIds.includes(block.checkpointId)
                 const assignedCheckpoint = visibleCheckpoints.find(
                     (checkpoint) => checkpoint.id === block.checkpointId,
@@ -63,7 +74,7 @@ export function SlideEditor({
                             <div className="checkpoint-slide-copy-header">
                                 <div className="checkpoint-slide-copy-title-group">
                                     <span className="checkpoint-slide-number">
-                                        {block.order}
+                                        {formatBlockLabel(block.order)}
                                     </span>
                                     <p className="checkpoint-slide-message">
                                         {block.content}
@@ -72,77 +83,46 @@ export function SlideEditor({
                                 <div className="content-block-controls">
                                     <p className="checkpoint-slide-assignment">
                                         {block.checkpointId
-                                            ? `${checkpointNumberById[block.checkpointId] ?? block.order} @ ${formatTime(
-                                                  assignedCheckpoint?.time ?? 0,
-                                              )}`
+                                            ? ''
                                             : 'Always visible'}
                                     </p>
-                                    <button
-                                        type="button"
-                                        className={`content-block-menu-button ${
-                                            openMenuBlockId === block.id
-                                                ? 'content-block-menu-button-active'
-                                                : ''
-                                        }`}
-                                        aria-label={`Open actions for ${block.title}`}
-                                        onClick={(event) => {
-                                            event.stopPropagation()
-                                            onToggleBlockMenu(block.id)
-                                        }}
-                                    >
-                                        Edit
-                                    </button>
-                                </div>
-                            </div>
-
-                            {openMenuBlockId === block.id ? (
-                                <div
-                                    className="content-block-menu"
-                                    onClick={(event) => {
-                                        event.stopPropagation()
-                                    }}
-                                >
                                     {block.checkpointId ? (
                                         <>
-                                            <p className="content-block-menu-note">
-                                                Drag the highlighted timeline marker to
-                                                retime this checkpoint.
-                                            </p>
-                                            <span className="content-block-menu-divider">
-                                                or
-                                            </span>
                                             <button
                                                 type="button"
-                                                className="content-block-menu-action content-block-menu-action-danger"
-                                                onClick={() => {
+                                                className="content-block-menu-button"
+                                                onClick={(event) => {
+                                                    event.stopPropagation()
+                                                    onUpdateCheckpointForBlock(block.id)
+                                                }}
+                                            >
+                                                Update
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="content-block-menu-button content-block-menu-button-danger"
+                                                onClick={(event) => {
+                                                    event.stopPropagation()
                                                     onDeleteCheckpointForBlock(block.id)
                                                 }}
                                             >
-                                                Remove checkpoint
+                                                Delete
                                             </button>
                                         </>
                                     ) : (
-                                        <>
-                                            <p className="content-block-menu-note">
-                                                Add a checkpoint at the current playhead
-                                                to reveal this block later.
-                                            </p>
-                                            <span className="content-block-menu-divider">
-                                                or
-                                            </span>
-                                            <button
-                                                type="button"
-                                                className="content-block-menu-action"
-                                                onClick={() => {
-                                                    onAddCheckpointForBlock(block.id)
-                                                }}
-                                            >
-                                                Add checkpoint at playhead
-                                            </button>
-                                        </>
+                                        <button
+                                            type="button"
+                                            className="content-block-menu-button"
+                                            onClick={(event) => {
+                                                event.stopPropagation()
+                                                onAddCheckpointForBlock(block.id)
+                                            }}
+                                        >
+                                            Add
+                                        </button>
                                     )}
                                 </div>
-                            ) : null}
+                            </div>
                         </div>
                     </article>
                 )

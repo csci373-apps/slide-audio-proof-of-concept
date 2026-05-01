@@ -143,7 +143,7 @@ code {
   gap: 0.75rem;
   min-height: 0;
   overflow-y: auto;
-  padding-right: 15px;
+  padding: 15px;
 }
 
 .checkpoint-slide-stage {
@@ -277,10 +277,11 @@ code {
 }
 
 .checkpoint-slide-item {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  padding: 0.75rem 0.9rem;
+  padding: 1rem 0.9rem 0.75rem 2.5rem;
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.75);
   border: 1px solid #3c5e9666;
@@ -314,16 +315,21 @@ code {
 }
 
 .checkpoint-slide-number {
-  width: 1.9rem;
-  height: 1.9rem;
-  display: grid;
-  place-items: center;
-  border-radius: 999px;
-  background: #3c5e96;
-  color: #ffffff;
-  font-size: 0.88rem;
-  font-weight: 700;
-  flex: 0 0 auto;
+    position: absolute;
+    top: -1.5rem;
+    left: -3rem;
+    color: white;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    width: 30px;
+    height: 30px;
+    border-radius: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
 }
 
 .checkpoint-slide-copy {
@@ -345,12 +351,15 @@ code {
   align-items: flex-start;
   gap: 0.75rem;
   flex: 1 1 24rem;
+  position: relative;
 }
 
 .content-block-controls {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .checkpoint-slide-time,
@@ -375,9 +384,9 @@ code {
   font-weight: 600;
   letter-spacing: 0.01em;
   padding: 0.35rem 0.65rem;
-  border-radius: 999px;
+  /* border-radius: 999px;
   background: rgba(248, 250, 252, 0.95);
-  border: 1px solid rgba(203, 213, 225, 0.8);
+  border: 1px solid rgba(203, 213, 225, 0.8); */
 }
 
 .content-block-menu-button {
@@ -395,6 +404,12 @@ code {
   font-size: 0.8rem;
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.content-block-menu-button-danger {
+  color: #b42318;
+  border-color: rgba(254, 202, 202, 0.95);
+  background: rgba(255, 251, 251, 0.98);
 }
 
 .content-block-menu-button-active {
@@ -563,7 +578,7 @@ h1 {
     margin-top 200ms ease;
   max-height: 280px;
   opacity: 1;
-  padding: 0rem 1.2rem;
+  padding: 0rem 5vw;
 }
 
 .audio-dock-waveform-collapsed {

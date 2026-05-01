@@ -4,7 +4,7 @@ import type { Checkpoint, SlideMode } from '../slideTypes'
 
 type WaveformPanelProps = {
     activeCheckpointId: string | null
-    checkpointNumberById: Record<string, number>
+    checkpointLabelById: Record<string, string>
     currentTime: number
     draggedCheckpointId: string | null
     duration: number
@@ -72,7 +72,7 @@ function ChevronUpIcon() {
 
 export function WaveformPanel({
     activeCheckpointId,
-    checkpointNumberById,
+    checkpointLabelById,
     currentTime,
     draggedCheckpointId,
     duration,
@@ -161,13 +161,10 @@ export function WaveformPanel({
 
                                 {visibleCheckpoints.map((checkpoint) => {
                                     const offset = `${(checkpoint.time / duration) * 100}%`
-                                    const checkpointNumber =
-                                        checkpointNumberById[checkpoint.id] ??
-                                        '?'
+                                    const checkpointLabel =
+                                        checkpointLabelById[checkpoint.id] ?? '?'
                                     const isActiveCheckpoint =
                                         activeCheckpointId === checkpoint.id
-                                    const isEditableMarker =
-                                        mode === 'edit' && isActiveCheckpoint
 
                                     return (
                                         <div
@@ -184,7 +181,7 @@ export function WaveformPanel({
                                                     ? 'checkpoint-marker-dragging'
                                                     : ''
                                             } ${
-                                                isEditableMarker
+                                                mode === 'edit'
                                                     ? 'checkpoint-marker-editable'
                                                     : 'checkpoint-marker-readonly'
                                             } ${
@@ -194,7 +191,7 @@ export function WaveformPanel({
                                                     : ''
                                             }`}
                                             style={{ left: offset }}
-                                            title={`${checkpointNumber}. ${checkpoint.message}`}
+                                            title={`${checkpointLabel}. ${checkpoint.message}`}
                                             onPointerDown={(event) => {
                                                 onCheckpointPointerDown(
                                                     event,
@@ -221,7 +218,7 @@ export function WaveformPanel({
                                             }}
                                         >
                                             <span className="checkpoint-marker-label">
-                                                {checkpointNumber}
+                                                {checkpointLabel}
                                             </span>
                                             <span className="checkpoint-marker-line" />
                                         </div>
