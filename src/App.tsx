@@ -9,7 +9,7 @@ import checkpointData from './checkpoints.json'
 import { formatTime } from './formatTime'
 import type { Checkpoint, ContentBlock, SlideConfig, SlideMode } from './slideTypes'
 
-const TRACK_FILE_NAME = 'louisarmstrong.m4a'
+const TRACK_FILE_NAME = 'ai-demo.mp3'
 const TRACK_URL = `${import.meta.env.BASE_URL}${TRACK_FILE_NAME}`
 const CHECKPOINT_EPSILON = 0.15
 const WAVEFORM_HEIGHT = 56

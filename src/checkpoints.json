@@ -3,15 +3,15 @@
   "checkpoints": [
     {
       "id": "bullet-1",
-      "time": 8
+      "time": 4
     },
     {
       "id": "bullet-2",
-      "time": 16
+      "time": 8
     },
     {
       "id": "bullet-3",
-      "time": 24
+      "time": 14
     }
   ],
   "contentBlocks": [

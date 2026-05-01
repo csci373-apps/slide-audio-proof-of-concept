@@ -166,6 +166,9 @@ export function SlideEditor({
     const renderAssignment = (block: ContentBlock) =>
         block.checkpointId ? '' : 'Always visible'
 
+    const shouldShowActions = (block: ContentBlock) =>
+        activeEditorBlockId === block.id
+
     return (
         <div className="checkpoint-slide-stage">
             <div className="checkpoint-slide-surface checkpoint-slide-surface-editor">
@@ -206,7 +209,9 @@ export function SlideEditor({
                                         <p className="checkpoint-slide-assignment">
                                             {renderAssignment(titleBlock)}
                                         </p>
-                                        {renderActionButtons(titleBlock)}
+                                        {shouldShowActions(titleBlock)
+                                            ? renderActionButtons(titleBlock)
+                                            : null}
                                     </div>
                                 </div>
                             </div>
@@ -268,7 +273,9 @@ export function SlideEditor({
                                             <p className="checkpoint-slide-assignment">
                                                 {renderAssignment(block)}
                                             </p>
-                                            {renderActionButtons(block)}
+                                            {shouldShowActions(block)
+                                                ? renderActionButtons(block)
+                                                : null}
                                         </div>
                                     </div>
                                 </div>
