@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import type { ContentBlock } from '../slideTypes'
 
 type SlideEditorProps = {
@@ -5,6 +6,7 @@ type SlideEditorProps = {
     activeEditorBlockId: string | null
     contentBlocks: ContentBlock[]
     onAddCheckpointForBlock: (contentBlockId: string) => void
+    onChangeContent: (contentBlockId: string, nextContent: string) => void
     onDeleteCheckpointForBlock: (contentBlockId: string) => void
     onUpdateCheckpointForBlock: (contentBlockId: string) => void
     onSelectBlock: (block: ContentBlock) => void
@@ -24,11 +26,80 @@ function formatBlockLabel(order: number) {
     return label || '?'
 }
 
+type EditableTextProps = {
+    className: string
+    onChange: (nextValue: string) => void
+    onSelect: () => void
+    tagName: 'div' | 'h2'
+    value: string
+}
+
+function EditableText({
+    className,
+    onChange,
+    onSelect,
+    tagName,
+    value,
+}: EditableTextProps) {
+    const elementRef = useRef<HTMLElement | null>(null)
+
+    useLayoutEffect(() => {
+        const element = elementRef.current
+
+        if (!element) {
+            return
+        }
+
+        if (document.activeElement === element) {
+            return
+        }
+
+        if (element.textContent !== value) {
+            element.textContent = value
+        }
+    }, [value])
+
+    if (tagName === 'h2') {
+        return (
+            <h2
+                ref={elementRef as React.RefObject<HTMLHeadingElement>}
+                className={className}
+                contentEditable
+                suppressContentEditableWarning
+                onClick={(event) => {
+                    event.stopPropagation()
+                    onSelect()
+                }}
+                onInput={(event) => {
+                    onChange(event.currentTarget.textContent ?? '')
+                }}
+            />
+        )
+    }
+
+    return (
+        <div
+            ref={elementRef as React.RefObject<HTMLDivElement>}
+            className={className}
+            contentEditable
+            suppressContentEditableWarning
+            onClick={(event) => {
+                event.stopPropagation()
+                onSelect()
+            }}
+            onInput={(event) => {
+                onChange(event.currentTarget.textContent ?? '')
+            }}
+        />
+    )
+}
+
 export function SlideEditor({
     activeCheckpointId,
     activeEditorBlockId,
     contentBlocks,
     onAddCheckpointForBlock,
+    onChangeContent,
     onDeleteCheckpointForBlock,
     onUpdateCheckpointForBlock,
     onSelectBlock,
@@ -117,9 +188,20 @@ export function SlideEditor({
                                     {formatBlockLabel(titleBlock.order)}
                                 </span>
                                 <div className="checkpoint-editor-title-copy">
-                                    <h2 className="checkpoint-slide-title checkpoint-slide-title-editor">
-                                        {titleBlock.content}
-                                    </h2>
+                                    <EditableText
+                                        className="checkpoint-slide-title checkpoint-slide-title-editor checkpoint-editor-editable"
+                                        onChange={(nextValue) => {
+                                            onChangeContent(
+                                                titleBlock.id,
+                                                nextValue,
+                                            )
+                                        }}
+                                        onSelect={() => {
+                                            onSelectBlock(titleBlock)
+                                        }}
+                                        tagName="h2"
+                                        value={titleBlock.content}
+                                    />
                                     <div className="content-block-controls">
                                         <p className="checkpoint-slide-assignment">
                                             {renderAssignment(titleBlock)}
@@ -166,9 +248,20 @@ export function SlideEditor({
                                                 {formatBlockLabel(block.order)}
                                             </span>
                                             <div className="checkpoint-bullet-copy">
-                                                <p className="checkpoint-bullet-body checkpoint-bullet-body-editor">
-                                                    {block.content}
-                                                </p>
+                                                <EditableText
+                                                    className="checkpoint-bullet-body checkpoint-bullet-body-editor checkpoint-editor-editable"
+                                                    onChange={(nextValue) => {
+                                                        onChangeContent(
+                                                            block.id,
+                                                            nextValue,
+                                                        )
+                                                    }}
+                                                    onSelect={() => {
+                                                        onSelectBlock(block)
+                                                    }}
+                                                    tagName="div"
+                                                    value={block.content}
+                                                />
                                             </div>
                                         </div>
                                         <div className="content-block-controls">

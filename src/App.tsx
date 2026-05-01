@@ -324,6 +324,22 @@ export default function App() {
         )
     }
 
+    const updateContentBlockContent = (
+        contentBlockId: string,
+        nextContent: string,
+    ) => {
+        setContentBlocks((currentBlocks) =>
+            currentBlocks.map((block) =>
+                block.id === contentBlockId
+                    ? {
+                          ...block,
+                          content: nextContent,
+                      }
+                    : block,
+            ),
+        )
+    }
+
     const makeCheckpointId = () => {
         const existingIds = new Set(checkpoints.map((checkpoint) => checkpoint.id))
         let nextIndex = checkpoints.length + 1
@@ -522,6 +538,7 @@ export default function App() {
                                 activeEditorBlockId={activeEditorBlockId}
                                 contentBlocks={renderedContentBlocks}
                                 onAddCheckpointForBlock={addCheckpointForBlock}
+                                onChangeContent={updateContentBlockContent}
                                 onDeleteCheckpointForBlock={deleteCheckpointForBlock}
                                 onUpdateCheckpointForBlock={updateCheckpointForBlock}
                                 onSelectBlock={(block) => {

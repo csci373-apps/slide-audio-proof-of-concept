@@ -298,8 +298,8 @@ code {
 .checkpoint-editor-title-card {
   border-radius: 18px;
   border: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(255, 255, 255, 0.82);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
+  /* background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05); */
   position: relative
 }
 
@@ -332,6 +332,14 @@ code {
 
 .checkpoint-slide-title-editor {
   margin: 0;
+}
+
+.checkpoint-editor-editable {
+  outline: none;
+}
+
+.checkpoint-editor-editable:focus {
+  outline: none;
 }
 
 .checkpoint-slide-item {
@@ -402,7 +410,7 @@ code {
 }
 
 .checkpoint-slide-number-inline {
-  position: absolute;
+  position: static;
   width: 30px;
   height: 30px;
   border-radius: 20px;
@@ -412,8 +420,6 @@ code {
   flex: 0 0 auto;
   background: #3c5e96;
   color: #ffffff;
-  top: -10px;
-  left: -15px;
 }
 
 .checkpoint-slide-copy {
@@ -462,6 +468,7 @@ code {
 
 .checkpoint-bullet-body-editor {
   max-width: 58ch;
+  width: 100%;
 }
 
 .checkpoint-slide-assignment {
