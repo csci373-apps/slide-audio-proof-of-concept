@@ -68,12 +68,11 @@ export default function App() {
     const checkpointNumberById = useMemo(
         () =>
             Object.fromEntries(
-                orderedCheckpoints.map((checkpoint, index) => [
-                    checkpoint.id,
-                    index + 1,
-                ]),
+                contentBlocks
+                    .filter((block) => block.checkpointId !== null)
+                    .map((block) => [block.checkpointId, block.order]),
             ) as Record<string, number>,
-        [orderedCheckpoints],
+        [contentBlocks],
     )
     const visibleCheckpoints = useMemo(
         () =>
@@ -119,8 +118,8 @@ export default function App() {
             height: WAVEFORM_HEIGHT,
             waveColor: '#7f8cff',
             progressColor: '#ff6a3d',
-            cursorColor: 'black',
-            cursorWidth: 2,
+            cursorColor: 'transparent',
+            cursorWidth: 0,
             barWidth: 3,
             barGap: 2,
             barRadius: 999,
@@ -310,7 +309,7 @@ export default function App() {
         updateContentBlockAssignment(contentBlockId, nextCheckpointId)
         setActiveEditorBlockId(contentBlockId)
         setActiveCheckpointId(nextCheckpointId)
-        setOpenMenuBlockId(null)
+        setOpenMenuBlockId(contentBlockId)
     }
 
     const deleteCheckpointForBlock = (contentBlockId: string) => {
@@ -338,7 +337,8 @@ export default function App() {
         if (activeCheckpointId === checkpointId) {
             setActiveCheckpointId(null)
         }
-        setOpenMenuBlockId(null)
+        setActiveEditorBlockId(contentBlockId)
+        setOpenMenuBlockId(contentBlockId)
     }
 
     const getTimeFromPointer = (clientX: number) => {
@@ -479,6 +479,7 @@ export default function App() {
                                     )
                                 }}
                                 openMenuBlockId={openMenuBlockId}
+                                revealedCheckpointIds={revealedCheckpointIds}
                                 visibleCheckpoints={visibleCheckpoints}
                             />
                         )}
@@ -506,7 +507,6 @@ export default function App() {
                 }}
                 onTogglePlayback={handleTogglePlayback}
                 visibleCheckpoints={visibleCheckpoints}
-                visibleCheckpointCount={visibleCheckpoints.length}
                 waveformRef={waveformRef}
                 waveformStageRef={waveformStageRef}
             />

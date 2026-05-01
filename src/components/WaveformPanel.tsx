@@ -28,7 +28,6 @@ type WaveformPanelProps = {
     onToggleCollapsed: () => void
     onTogglePlayback: () => Promise<void>
     visibleCheckpoints: Checkpoint[]
-    visibleCheckpointCount: number
     waveformRef: RefObject<HTMLDivElement | null>
     waveformStageRef: RefObject<HTMLDivElement | null>
 }
@@ -88,7 +87,6 @@ export function WaveformPanel({
     onToggleCollapsed,
     onTogglePlayback,
     visibleCheckpoints,
-    visibleCheckpointCount,
     waveformRef,
     waveformStageRef,
 }: WaveformPanelProps) {
@@ -117,12 +115,6 @@ export function WaveformPanel({
                     </div>
 
                     <div className="audio-dock-meta">
-                        <span className="audio-dock-pill">
-                            {visibleCheckpointCount} checkpoints
-                        </span>
-                        <span className="audio-dock-pill">
-                            {mode === 'edit' ? 'Edit mode' : 'View mode'}
-                        </span>
                         <button
                             type="button"
                             className="audio-dock-collapse-button"
@@ -149,17 +141,6 @@ export function WaveformPanel({
                     }`}
                     aria-hidden={isCollapsed}
                 >
-                    {!isCollapsed && mode === 'edit' ? (
-                        <div className="waveform-toolbar">
-                            <p className="waveform-toolbar-title">
-                                Timeline editor
-                            </p>
-                            <p className="waveform-toolbar-copy">
-                                Drag the highlighted marker to retime the
-                                selected checkpoint.
-                            </p>
-                        </div>
-                    ) : null}
 
                     <div ref={waveformStageRef} className="waveform-stage">
                         <div ref={waveformRef} className="waveform-panel" />
@@ -169,6 +150,15 @@ export function WaveformPanel({
                                 className="checkpoint-overlay"
                                 aria-hidden="true"
                             >
+                                <div
+                                    className="playhead-marker"
+                                    style={{
+                                        left: `${(currentTime / duration) * 100}%`,
+                                    }}
+                                >
+                                    <span className="playhead-marker-line" />
+                                </div>
+
                                 {visibleCheckpoints.map((checkpoint) => {
                                     const offset = `${(checkpoint.time / duration) * 100}%`
                                     const checkpointNumber =

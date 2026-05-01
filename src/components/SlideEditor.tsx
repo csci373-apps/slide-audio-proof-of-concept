@@ -11,6 +11,7 @@ type SlideEditorProps = {
     onSelectBlock: (block: ContentBlock) => void
     onToggleBlockMenu: (blockId: string) => void
     openMenuBlockId: string | null
+    revealedCheckpointIds: string[]
     visibleCheckpoints: Checkpoint[]
 }
 
@@ -24,6 +25,7 @@ export function SlideEditor({
     onSelectBlock,
     onToggleBlockMenu,
     openMenuBlockId,
+    revealedCheckpointIds,
     visibleCheckpoints,
 }: SlideEditorProps) {
     return (
@@ -33,9 +35,9 @@ export function SlideEditor({
                     block.checkpointId !== null &&
                     block.checkpointId === activeCheckpointId
                 const isEditorActive = activeEditorBlockId === block.id
-                const blockBadge = block.checkpointId
-                    ? checkpointNumberById[block.checkpointId] ?? '?'
-                    : 'D'
+                const isTriggered =
+                    block.checkpointId !== null &&
+                    revealedCheckpointIds.includes(block.checkpointId)
                 const assignedCheckpoint = visibleCheckpoints.find(
                     (checkpoint) => checkpoint.id === block.checkpointId,
                 )
@@ -48,32 +50,20 @@ export function SlideEditor({
                             isAssignedToActiveCheckpoint || isEditorActive
                                 ? 'checkpoint-slide-item-active'
                                 : ''
+                        } ${
+                            isTriggered
+                                ? 'checkpoint-slide-item-triggered'
+                                : 'checkpoint-slide-item-pending'
                         }`}
                         onClick={() => {
                             onSelectBlock(block)
                         }}
                     >
-                        <button
-                            type="button"
-                            className={`content-block-menu-button content-block-menu-button-side ${
-                                openMenuBlockId === block.id
-                                    ? 'content-block-menu-button-active'
-                                    : ''
-                            }`}
-                            aria-label={`Open actions for ${block.title}`}
-                            onClick={(event) => {
-                                event.stopPropagation()
-                                onToggleBlockMenu(block.id)
-                            }}
-                        >
-                            <span aria-hidden="true">⋮</span>
-                        </button>
-
                         <div className="checkpoint-slide-copy">
                             <div className="checkpoint-slide-copy-header">
                                 <div className="checkpoint-slide-copy-title-group">
                                     <span className="checkpoint-slide-number">
-                                        {blockBadge}
+                                        {block.order}
                                     </span>
                                     <p className="checkpoint-slide-message">
                                         {block.content}
@@ -82,11 +72,26 @@ export function SlideEditor({
                                 <div className="content-block-controls">
                                     <p className="checkpoint-slide-assignment">
                                         {block.checkpointId
-                                            ? `${checkpointNumberById[block.checkpointId] ?? '?'} @ ${formatTime(
+                                            ? `${checkpointNumberById[block.checkpointId] ?? block.order} @ ${formatTime(
                                                   assignedCheckpoint?.time ?? 0,
                                               )}`
-                                            : 'Default'}
+                                            : 'Always visible'}
                                     </p>
+                                    <button
+                                        type="button"
+                                        className={`content-block-menu-button ${
+                                            openMenuBlockId === block.id
+                                                ? 'content-block-menu-button-active'
+                                                : ''
+                                        }`}
+                                        aria-label={`Open actions for ${block.title}`}
+                                        onClick={(event) => {
+                                            event.stopPropagation()
+                                            onToggleBlockMenu(block.id)
+                                        }}
+                                    >
+                                        Edit
+                                    </button>
                                 </div>
                             </div>
 
@@ -97,23 +102,15 @@ export function SlideEditor({
                                         event.stopPropagation()
                                     }}
                                 >
-                                    <button
-                                        type="button"
-                                        className="content-block-menu-action"
-                                        onClick={() => {
-                                            onAddCheckpointForBlock(block.id)
-                                        }}
-                                        disabled={block.checkpointId !== null}
-                                    >
-                                        Add checkpoint at playhead
-                                    </button>
-
                                     {block.checkpointId ? (
                                         <>
                                             <p className="content-block-menu-note">
                                                 Drag the highlighted timeline marker to
                                                 retime this checkpoint.
                                             </p>
+                                            <span className="content-block-menu-divider">
+                                                or
+                                            </span>
                                             <button
                                                 type="button"
                                                 className="content-block-menu-action content-block-menu-action-danger"
@@ -125,10 +122,24 @@ export function SlideEditor({
                                             </button>
                                         </>
                                     ) : (
-                                        <p className="content-block-menu-note">
-                                            Add a checkpoint at the current playhead to
-                                            reveal this block later.
-                                        </p>
+                                        <>
+                                            <p className="content-block-menu-note">
+                                                Add a checkpoint at the current playhead
+                                                to reveal this block later.
+                                            </p>
+                                            <span className="content-block-menu-divider">
+                                                or
+                                            </span>
+                                            <button
+                                                type="button"
+                                                className="content-block-menu-action"
+                                                onClick={() => {
+                                                    onAddCheckpointForBlock(block.id)
+                                                }}
+                                            >
+                                                Add checkpoint at playhead
+                                            </button>
+                                        </>
                                     )}
                                 </div>
                             ) : null}
