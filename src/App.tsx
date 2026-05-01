@@ -1,15 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
 import WaveSurfer from 'wavesurfer.js'
+import { SlideEditor } from './components/SlideEditor'
+import { SlideModeToggle } from './components/SlideModeToggle'
+import { SlidePreview } from './components/SlidePreview'
+import { WaveformPanel } from './components/WaveformPanel'
 import checkpointData from './checkpoints.json'
+import { formatTime } from './formatTime'
+import type { Checkpoint, ContentBlock, SlideConfig, SlideMode } from './slideTypes'
 
-const TRACK_FILE_NAME = 'louisarmstrong.mp3'
+const TRACK_FILE_NAME = 'louisarmstrong.m4a'
 const TRACK_URL = `${import.meta.env.BASE_URL}${TRACK_FILE_NAME}`
 const CHECKPOINT_EPSILON = 0.15
+const WAVEFORM_HEIGHT = 56
 
-type Checkpoint = {
-    id: string
-    time: number
-    message: string
+function sortCheckpoints(checkpoints: Checkpoint[]) {
+    return [...checkpoints].sort((left, right) => left.time - right.time)
 }
 
 function getReachedCheckpointIds(checkpoints: Checkpoint[], time: number) {
@@ -18,42 +24,87 @@ function getReachedCheckpointIds(checkpoints: Checkpoint[], time: number) {
         .map((checkpoint) => checkpoint.id)
 }
 
-function formatTime(totalSeconds: number) {
-    if (!Number.isFinite(totalSeconds) || totalSeconds < 0) {
-        return '0:00'
-    }
-
-    const minutes = Math.floor(totalSeconds / 60)
-    const seconds = Math.floor(totalSeconds % 60)
-
-    return `${minutes}:${seconds.toString().padStart(2, '0')}`
+function clamp(value: number, minimum: number, maximum: number) {
+    return Math.min(Math.max(value, minimum), maximum)
 }
+
+const slideConfig = checkpointData as SlideConfig
 
 export default function App() {
     const waveformRef = useRef<HTMLDivElement | null>(null)
+    const waveformStageRef = useRef<HTMLDivElement | null>(null)
     const wavesurferRef = useRef<WaveSurfer | null>(null)
-    const previousTimeRef = useRef(0)
+    const [mode, setMode] = useState<SlideMode>('view')
     const [isReady, setIsReady] = useState(false)
     const [isPlaying, setIsPlaying] = useState(false)
     const [currentTime, setCurrentTime] = useState(0)
     const [duration, setDuration] = useState(0)
     const [errorMessage, setErrorMessage] = useState('')
+    const [checkpoints, setCheckpoints] = useState<Checkpoint[]>(() =>
+        sortCheckpoints(
+            slideConfig.checkpoints.map((checkpoint) => ({
+                ...checkpoint,
+            })),
+        ),
+    )
+    const [contentBlocks, setContentBlocks] = useState<ContentBlock[]>(() =>
+        slideConfig.contentBlocks.map((block, index) => ({
+            ...block,
+            order: index + 1,
+        })),
+    )
     const [activeCheckpointId, setActiveCheckpointId] = useState<string | null>(null)
     const [revealedCheckpointIds, setRevealedCheckpointIds] = useState<string[]>([])
+    const [draggedCheckpointId, setDraggedCheckpointId] = useState<string | null>(null)
+    const [activeEditorBlockId, setActiveEditorBlockId] = useState<string | null>(null)
+    const [openMenuBlockId, setOpenMenuBlockId] = useState<string | null>(null)
+    const [isAudioDockCollapsed, setIsAudioDockCollapsed] = useState(false)
 
     const trackUrl = useMemo(() => TRACK_URL, [])
-    const checkpoints = useMemo(
+    const orderedCheckpoints = useMemo(
+        () => sortCheckpoints(checkpoints),
+        [checkpoints],
+    )
+    const checkpointNumberById = useMemo(
         () =>
-            [...(checkpointData as Checkpoint[])].sort((left, right) => left.time - right.time),
-        [],
+            Object.fromEntries(
+                orderedCheckpoints.map((checkpoint, index) => [
+                    checkpoint.id,
+                    index + 1,
+                ]),
+            ) as Record<string, number>,
+        [orderedCheckpoints],
     )
     const visibleCheckpoints = useMemo(
         () =>
-            checkpoints.filter(
-                (checkpoint) => checkpoint.time >= 0 && (duration === 0 || checkpoint.time <= duration),
+            orderedCheckpoints.filter(
+                (checkpoint) =>
+                    checkpoint.time >= 0 &&
+                    (duration === 0 || checkpoint.time <= duration),
             ),
-        [checkpoints, duration],
+        [orderedCheckpoints, duration],
     )
+    const editorBlockByCheckpointId = useMemo(
+        () =>
+            Object.fromEntries(
+                contentBlocks
+                    .filter((block) => block.checkpointId !== null)
+                    .map((block) => [block.checkpointId, block]),
+            ) as Record<string, ContentBlock>,
+        [contentBlocks],
+    )
+    const renderedContentBlocks = useMemo(() => {
+        if (mode === 'edit') {
+            return contentBlocks
+        }
+
+        return contentBlocks.filter(
+            (block) =>
+                block.defaultVisible ||
+                (block.checkpointId !== null &&
+                    revealedCheckpointIds.includes(block.checkpointId)),
+        )
+    }, [contentBlocks, mode, revealedCheckpointIds])
 
     useEffect(() => {
         const container = waveformRef.current
@@ -65,7 +116,7 @@ export default function App() {
         const waveSurfer = WaveSurfer.create({
             container,
             url: trackUrl,
-            height: 100,
+            height: WAVEFORM_HEIGHT,
             waveColor: '#7f8cff',
             progressColor: '#ff6a3d',
             cursorColor: 'black',
@@ -86,7 +137,6 @@ export default function App() {
         setErrorMessage('')
         setActiveCheckpointId(null)
         setRevealedCheckpointIds([])
-        previousTimeRef.current = 0
 
         waveSurfer.on('ready', () => {
             setIsReady(true)
@@ -129,40 +179,242 @@ export default function App() {
     }, [trackUrl])
 
     useEffect(() => {
-        const previousTime = previousTimeRef.current
-        const nextTime = currentTime
-
         if (!isReady) {
-            previousTimeRef.current = nextTime
             return
         }
 
-        if (nextTime + CHECKPOINT_EPSILON < previousTime) {
-            const reachedCheckpointIds = getReachedCheckpointIds(visibleCheckpoints, nextTime)
+        const reachedCheckpointIds = getReachedCheckpointIds(
+            visibleCheckpoints,
+            currentTime,
+        )
 
-            setRevealedCheckpointIds(reachedCheckpointIds)
-            setActiveCheckpointId(reachedCheckpointIds.at(-1) ?? null)
-            previousTimeRef.current = nextTime
-            return
-        }
-
-        const crossedCheckpointIds = visibleCheckpoints
-            .filter(
-                (checkpoint) =>
-                    checkpoint.time > previousTime + CHECKPOINT_EPSILON &&
-                    checkpoint.time <= nextTime + CHECKPOINT_EPSILON,
-            )
-            .map((checkpoint) => checkpoint.id)
-
-        if (crossedCheckpointIds.length > 0) {
-            setActiveCheckpointId(crossedCheckpointIds.at(-1) ?? null)
-            setRevealedCheckpointIds((currentIds) => [
-                ...new Set([...currentIds, ...crossedCheckpointIds]),
-            ])
-        }
-
-        previousTimeRef.current = nextTime
+        setRevealedCheckpointIds(reachedCheckpointIds)
+        setActiveCheckpointId(reachedCheckpointIds.at(-1) ?? null)
     }, [currentTime, isReady, visibleCheckpoints])
+
+    useEffect(() => {
+        if (mode === 'view') {
+            setDraggedCheckpointId(null)
+            setActiveEditorBlockId(null)
+            setOpenMenuBlockId(null)
+        }
+    }, [mode])
+
+    useEffect(() => {
+        if (isAudioDockCollapsed) {
+            return
+        }
+
+        const waveSurfer = wavesurferRef.current
+
+        if (!waveSurfer || !isReady) {
+            return
+        }
+
+        const redrawWaveform = () => {
+            waveSurfer.setOptions({ height: WAVEFORM_HEIGHT })
+        }
+
+        const frameId = window.requestAnimationFrame(redrawWaveform)
+        const timeoutId = window.setTimeout(redrawWaveform, 120)
+
+        return () => {
+            window.cancelAnimationFrame(frameId)
+            window.clearTimeout(timeoutId)
+        }
+    }, [isAudioDockCollapsed, isReady])
+
+    // Drop checkpoints no block references (e.g. after "Always visible" or reassign),
+    // so waveform markers and counts match the editor.
+    useEffect(() => {
+        const referencedIds = new Set(
+            contentBlocks
+                .map((block) => block.checkpointId)
+                .filter((id): id is string => id !== null),
+        )
+
+        setCheckpoints((previous) => {
+            const next = previous.filter((checkpoint) =>
+                referencedIds.has(checkpoint.id),
+            )
+            if (
+                next.length === previous.length &&
+                next.every((checkpoint, index) => checkpoint === previous[index])
+            ) {
+                return previous
+            }
+            return next
+        })
+    }, [contentBlocks])
+
+    const updateCheckpointTime = (checkpointId: string, nextTime: number) => {
+        setCheckpoints((currentCheckpoints) =>
+            sortCheckpoints(
+                currentCheckpoints.map((checkpoint) =>
+                    checkpoint.id === checkpointId
+                        ? { ...checkpoint, time: nextTime }
+                        : checkpoint,
+                ),
+            ),
+        )
+    }
+
+    const updateContentBlockAssignment = (
+        contentBlockId: string,
+        assignment: string,
+    ) => {
+        setContentBlocks((currentBlocks) =>
+            currentBlocks.map((block) =>
+                block.id === contentBlockId
+                    ? assignment === 'always'
+                        ? {
+                              ...block,
+                              checkpointId: null,
+                              defaultVisible: true,
+                          }
+                        : {
+                              ...block,
+                              checkpointId: assignment,
+                              defaultVisible: false,
+                          }
+                    : block,
+            ),
+        )
+    }
+
+    const makeCheckpointId = () => {
+        const existingIds = new Set(checkpoints.map((checkpoint) => checkpoint.id))
+        let nextIndex = checkpoints.length + 1
+
+        while (existingIds.has(`checkpoint-${nextIndex}`)) {
+            nextIndex += 1
+        }
+
+        return `checkpoint-${nextIndex}`
+    }
+
+    const addCheckpointForBlock = (contentBlockId: string) => {
+        const nextCheckpointId = makeCheckpointId()
+        const nextTime = Number(clamp(currentTime, 0, duration || currentTime || 0).toFixed(2))
+
+        setCheckpoints((currentCheckpoints) =>
+            sortCheckpoints([
+                ...currentCheckpoints,
+                {
+                    id: nextCheckpointId,
+                    time: nextTime,
+                    message: `Checkpoint created at ${formatTime(nextTime)}.`,
+                },
+            ]),
+        )
+        updateContentBlockAssignment(contentBlockId, nextCheckpointId)
+        setActiveEditorBlockId(contentBlockId)
+        setActiveCheckpointId(nextCheckpointId)
+        setOpenMenuBlockId(null)
+    }
+
+    const deleteCheckpointForBlock = (contentBlockId: string) => {
+        const checkpointId =
+            contentBlocks.find((block) => block.id === contentBlockId)?.checkpointId ?? null
+
+        if (checkpointId === null) {
+            return
+        }
+
+        setCheckpoints((currentCheckpoints) =>
+            currentCheckpoints.filter((checkpoint) => checkpoint.id !== checkpointId),
+        )
+        setContentBlocks((currentBlocks) =>
+            currentBlocks.map((block) =>
+                block.checkpointId === checkpointId
+                    ? {
+                          ...block,
+                          checkpointId: null,
+                          defaultVisible: true,
+                      }
+                    : block,
+            ),
+        )
+        if (activeCheckpointId === checkpointId) {
+            setActiveCheckpointId(null)
+        }
+        setOpenMenuBlockId(null)
+    }
+
+    const getTimeFromPointer = (clientX: number) => {
+        const waveformStage = waveformStageRef.current
+
+        if (!waveformStage || duration <= 0) {
+            return null
+        }
+
+        const bounds = waveformStage.getBoundingClientRect()
+        const ratio = clamp((clientX - bounds.left) / bounds.width, 0, 1)
+
+        return Number((ratio * duration).toFixed(2))
+    }
+
+    const handleCheckpointPointerDown = (
+        event: ReactPointerEvent<HTMLDivElement>,
+        checkpointId: string,
+    ) => {
+        if (mode !== 'edit' || activeCheckpointId !== checkpointId) {
+            return
+        }
+
+        const nextTime = getTimeFromPointer(event.clientX)
+
+        if (nextTime === null) {
+            return
+        }
+
+        event.preventDefault()
+        event.stopPropagation()
+        event.currentTarget.setPointerCapture(event.pointerId)
+
+        setDraggedCheckpointId(checkpointId)
+        setActiveEditorBlockId(editorBlockByCheckpointId[checkpointId]?.id ?? null)
+        updateCheckpointTime(checkpointId, nextTime)
+    }
+
+    const handleCheckpointPointerMove = (
+        event: ReactPointerEvent<HTMLDivElement>,
+        _checkpointId: string,
+    ) => {
+        if (mode !== 'edit' || draggedCheckpointId === null) {
+            return
+        }
+
+        const nextTime = getTimeFromPointer(event.clientX)
+
+        if (nextTime === null) {
+            return
+        }
+
+        event.preventDefault()
+        updateCheckpointTime(draggedCheckpointId, nextTime)
+    }
+
+    const handleCheckpointPointerEnd = (
+        event: ReactPointerEvent<HTMLDivElement>,
+        _checkpointId: string,
+    ) => {
+        if (mode !== 'edit' || draggedCheckpointId === null) {
+            return
+        }
+
+        const nextTime = getTimeFromPointer(event.clientX)
+
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId)
+        }
+
+        if (nextTime !== null) {
+            updateCheckpointTime(draggedCheckpointId, nextTime)
+        }
+
+        setDraggedCheckpointId(null)
+    }
 
     const handleTogglePlayback = async () => {
         const waveSurfer = wavesurferRef.current
@@ -177,116 +429,87 @@ export default function App() {
     return (
         <>
             <main className="app-shell">
-                <section className="checkpoint-banner" aria-live="assertive">
-                    <div className="checkpoint-slide">
-                        <p className="checkpoint-slide-label">Checkpoint slide</p>
-                        <div className="checkpoint-slide-elements">
-                            {revealedCheckpointIds.length === 0 ? (
-                                <p className="checkpoint-slide-placeholder">
-                                    Play the track to reveal checkpoint annotations as the audio
-                                    reaches them.
-                                </p>
-                            ) : null}
-
-                            {visibleCheckpoints.map((checkpoint, index) => {
-                                if (!revealedCheckpointIds.includes(checkpoint.id)) {
-                                    return null
-                                }
-
-                                return (
-                                    <article
-                                        key={checkpoint.id}
-                                        id={checkpoint.id}
-                                        className={`checkpoint-slide-item ${
-                                            activeCheckpointId === checkpoint.id
-                                                ? 'checkpoint-slide-item-active'
-                                                : ''
-                                        }`}
-                                    >
-                                        <span className="checkpoint-slide-number">
-                                            {index + 1}
-                                        </span>
-                                        <div className="checkpoint-slide-copy">
-                                            <p className="checkpoint-slide-time">
-                                                {formatTime(checkpoint.time)}
-                                            </p>
-                                            <p className="checkpoint-slide-message">
-                                                {checkpoint.message}
-                                            </p>
-                                        </div>
-                                    </article>
-                                )
-                            })}
+                <section
+                    className={`checkpoint-banner ${
+                        mode === 'view' ? 'checkpoint-banner-view' : ''
+                    }`}
+                    aria-live="assertive"
+                >
+                    <div
+                        className={`checkpoint-slide ${
+                            mode === 'view' ? 'checkpoint-slide-view' : ''
+                        }`}
+                    >
+                        <div className="checkpoint-slide-header">
+                            <p className="checkpoint-slide-label">Checkpoint slide</p>
+                            <SlideModeToggle mode={mode} onModeChange={setMode} />
                         </div>
+
+                        {mode === 'edit' ? (
+                            <p className="checkpoint-slide-helper">
+                                All blocks are visible. Drag any waveform marker to
+                                retime it, or use the selectors below to reassign a
+                                block to a different checkpoint.
+                            </p>
+                        ) : null}
+
+                        {mode === 'view' ? (
+                            <SlidePreview
+                                activeCheckpointId={activeCheckpointId}
+                                renderedContentBlocks={renderedContentBlocks}
+                                slideTitle={slideConfig.slideTitle}
+                            />
+                        ) : (
+                            <SlideEditor
+                                activeCheckpointId={activeCheckpointId}
+                                activeEditorBlockId={activeEditorBlockId}
+                                checkpointNumberById={checkpointNumberById}
+                                contentBlocks={renderedContentBlocks}
+                                onAddCheckpointForBlock={addCheckpointForBlock}
+                                onDeleteCheckpointForBlock={deleteCheckpointForBlock}
+                                onSelectBlock={(block) => {
+                                    setActiveEditorBlockId(block.id)
+                                    setActiveCheckpointId(block.checkpointId)
+                                    setOpenMenuBlockId(null)
+                                }}
+                                onToggleBlockMenu={(blockId) => {
+                                    setActiveEditorBlockId(blockId)
+                                    setOpenMenuBlockId((currentId) =>
+                                        currentId === blockId ? null : blockId,
+                                    )
+                                }}
+                                openMenuBlockId={openMenuBlockId}
+                                visibleCheckpoints={visibleCheckpoints}
+                            />
+                        )}
                     </div>
                 </section>
 
-                <section className="player-card">
-                    <div className="control-row">
-                        <button
-                            className="transport-button"
-                            type="button"
-                            onClick={() => {
-                                void handleTogglePlayback()
-                            }}
-                            disabled={!isReady}
-                        >
-                            {isPlaying ? 'Pause' : 'Play'}
-                        </button>
-
-                        <div className="timing-block" aria-live="polite">
-                            <span>{formatTime(currentTime)}</span>
-                            <span className="timing-separator">/</span>
-                            <span>{formatTime(duration)}</span>
-                        </div>
-                    </div>
-
-                    <div className="meta-row">
-                        <span>
-                            {isReady ? 'Ready to play' : 'Loading waveform...'}
-                        </span>
-                        <code>{trackUrl}</code>
-                        <span className="status-pill">{visibleCheckpoints.length} checkpoints</span>
-                    </div>
-
-                    {errorMessage ? (
-                        <p className="helper-text helper-text-error">
-                            {errorMessage} Add an MP3 at <code>public/{TRACK_FILE_NAME}</code> or
-                            update <code>TRACK_FILE_NAME</code> in <code>src/App.tsx</code>.
-                        </p>
-                    ) : ''
-                    }
-                </section>
             </main>
 
-            <section className="waveform-card" aria-label="Audio waveform panel">
-                <div className="waveform-stage">
-                    <div ref={waveformRef} className="waveform-panel" />
-
-                    {duration > 0 ? (
-                        <div className="checkpoint-overlay" aria-hidden="true">
-                            {visibleCheckpoints.map((checkpoint, index) => {
-                                const offset = `${(checkpoint.time / duration) * 100}%`
-
-                                return (
-                                    <div
-                                        key={checkpoint.id}
-                                        className={`checkpoint-marker ${activeCheckpointId === checkpoint.id
-                                                ? 'checkpoint-marker-active'
-                                                : ''
-                                            }`}
-                                        style={{ left: offset }}
-                                        title={`${index + 1}. ${formatTime(checkpoint.time)} - ${checkpoint.message}`}
-                                    >
-                                        <span className="checkpoint-marker-line" />
-                                        <span className="checkpoint-marker-label">{index + 1}</span>
-                                    </div>
-                                )
-                            })}
-                        </div>
-                    ) : null}
-                </div>
-            </section>
+            <WaveformPanel
+                activeCheckpointId={activeCheckpointId}
+                checkpointNumberById={checkpointNumberById}
+                currentTime={currentTime}
+                draggedCheckpointId={draggedCheckpointId}
+                duration={duration}
+                errorMessage={errorMessage}
+                isCollapsed={isAudioDockCollapsed}
+                isPlaying={isPlaying}
+                isReady={isReady}
+                mode={mode}
+                onCheckpointPointerDown={handleCheckpointPointerDown}
+                onCheckpointPointerEnd={handleCheckpointPointerEnd}
+                onCheckpointPointerMove={handleCheckpointPointerMove}
+                onToggleCollapsed={() => {
+                    setIsAudioDockCollapsed((current) => !current)
+                }}
+                onTogglePlayback={handleTogglePlayback}
+                visibleCheckpoints={visibleCheckpoints}
+                visibleCheckpointCount={visibleCheckpoints.length}
+                waveformRef={waveformRef}
+                waveformStageRef={waveformStageRef}
+            />
         </>
     )
 }

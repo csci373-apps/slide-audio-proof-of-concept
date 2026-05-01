@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts"],"version":"6.0.2"}
+{"root":["./src/app.tsx","./src/formattime.ts","./src/main.tsx","./src/slidetypes.ts","./src/vite-env.d.ts","./src/components/playerpanel.tsx","./src/components/slideeditor.tsx","./src/components/slidemodetoggle.tsx","./src/components/slidepreview.tsx","./src/components/waveformpanel.tsx"],"version":"6.0.2"}
