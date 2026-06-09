@@ -9,8 +9,10 @@ type WaveformPanelProps = {
     draggedCheckpointId: string | null
     duration: number
     errorMessage: string
+    hasAudio: boolean
     isCollapsed: boolean
     isPlaying: boolean
+    isRecording: boolean
     isReady: boolean
     mode: SlideMode
     onCheckpointPointerDown: (
@@ -25,8 +27,10 @@ type WaveformPanelProps = {
         event: ReactPointerEvent<HTMLDivElement>,
         checkpointId: string,
     ) => void
+    onToggleRecording: () => Promise<void>
     onToggleCollapsed: () => void
     onTogglePlayback: () => Promise<void>
+    statusMessage: string
     visibleCheckpoints: Checkpoint[]
     waveformRef: RefObject<HTMLDivElement | null>
     waveformStageRef: RefObject<HTMLDivElement | null>
@@ -77,15 +81,19 @@ export function WaveformPanel({
     draggedCheckpointId,
     duration,
     errorMessage,
+    hasAudio,
     isCollapsed,
     isPlaying,
+    isRecording,
     isReady,
     mode,
     onCheckpointPointerDown,
     onCheckpointPointerEnd,
     onCheckpointPointerMove,
+    onToggleRecording,
     onToggleCollapsed,
     onTogglePlayback,
+    statusMessage,
     visibleCheckpoints,
     waveformRef,
     waveformStageRef,
@@ -107,6 +115,19 @@ export function WaveformPanel({
                             {isPlaying ? <PauseIcon /> : <PlayIcon />}
                         </button>
 
+                        <button
+                            className={`audio-dock-record-button ${
+                                isRecording ? 'audio-dock-record-button-active' : ''
+                            }`}
+                            type="button"
+                            onClick={() => {
+                                void onToggleRecording()
+                            }}
+                            aria-label={isRecording ? 'Stop recording' : 'Start recording'}
+                        >
+                            {isRecording ? 'Stop' : hasAudio ? 'Record again' : 'Record'}
+                        </button>
+
                         <div className="audio-dock-time" aria-live="polite">
                             <span>{formatTime(currentTime)}</span>
                             <span className="audio-dock-time-separator">/</span>
@@ -115,6 +136,7 @@ export function WaveformPanel({
                     </div>
 
                     <div className="audio-dock-meta">
+                        <span className="audio-dock-status">{statusMessage}</span>
                         <button
                             type="button"
                             className="audio-dock-collapse-button"

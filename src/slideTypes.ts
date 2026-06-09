@@ -3,7 +3,7 @@ export type SlideMode = 'view' | 'edit'
 export type CheckpointSeed = {
     id: string
     time: number
-    message: string
+    message?: string
 }
 
 export type ContentBlockRole = 'title' | 'bullet'

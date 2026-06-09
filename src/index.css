@@ -615,11 +615,10 @@ h1 {
 }
 
 .audio-dock-play-button,
-.audio-dock-collapse-button {
+.audio-dock-collapse-button,
+.audio-dock-record-button {
   border: 0;
   border-radius: 999px;
-  width: 2.5rem;
-  height: 2.5rem;
   display: inline-grid;
   place-items: center;
   font-weight: 700;
@@ -627,18 +626,40 @@ h1 {
 }
 
 .audio-dock-play-button {
+  width: 2.5rem;
+  height: 2.5rem;
   background: #3c5e96;
   color: #ffffff;
 }
 
-.audio-dock-play-button:disabled {
+.audio-dock-play-button:disabled,
+.audio-dock-record-button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
 
 .audio-dock-collapse-button {
+  width: 2.5rem;
+  height: 2.5rem;
   background: #eef2ff;
   color: #3c5e96;
+}
+
+.audio-dock-record-button {
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.audio-dock-record-button-active {
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+.audio-dock-status {
+  color: #475569;
+  font-size: 0.92rem;
 }
 
 .audio-dock-time {

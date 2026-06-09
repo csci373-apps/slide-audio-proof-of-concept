@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
+import type { RefObject } from 'react'
 import type { ContentBlock } from '../slideTypes'
+import { getAlphabeticLabel } from '../slideUtils'
 
 type SlideEditorProps = {
     activeCheckpointId: string | null
@@ -11,19 +13,6 @@ type SlideEditorProps = {
     onUpdateCheckpointForBlock: (contentBlockId: string) => void
     onSelectBlock: (block: ContentBlock) => void
     revealedCheckpointIds: string[]
-}
-
-function formatBlockLabel(order: number) {
-    let label = ''
-    let current = order
-
-    while (current > 0) {
-        current -= 1
-        label = String.fromCharCode(65 + (current % 26)) + label
-        current = Math.floor(current / 26)
-    }
-
-    return label || '?'
 }
 
 type EditableTextProps = {
@@ -62,7 +51,7 @@ function EditableText({
     if (tagName === 'h2') {
         return (
             <h2
-                ref={elementRef as React.RefObject<HTMLHeadingElement>}
+                ref={elementRef as RefObject<HTMLHeadingElement>}
                 className={className}
                 contentEditable
                 suppressContentEditableWarning
@@ -79,7 +68,7 @@ function EditableText({
 
     return (
         <div
-            ref={elementRef as React.RefObject<HTMLDivElement>}
+            ref={elementRef as RefObject<HTMLDivElement>}
             className={className}
             contentEditable
             suppressContentEditableWarning
@@ -188,7 +177,7 @@ export function SlideEditor({
                         >
                             <div className="checkpoint-editor-title-card-header">
                                 <span className="checkpoint-slide-number checkpoint-slide-number-inline">
-                                    {formatBlockLabel(titleBlock.order)}
+                                    {getAlphabeticLabel(titleBlock.order)}
                                 </span>
                                 <div className="checkpoint-editor-title-copy">
                                     <EditableText
@@ -250,7 +239,7 @@ export function SlideEditor({
                                     <div className="checkpoint-slide-copy-header">
                                         <div className="checkpoint-slide-copy-title-group">
                                             <span className="checkpoint-slide-number checkpoint-slide-number-inline">
-                                                {formatBlockLabel(block.order)}
+                                                {getAlphabeticLabel(block.order)}
                                             </span>
                                             <div className="checkpoint-bullet-copy">
                                                 <EditableText

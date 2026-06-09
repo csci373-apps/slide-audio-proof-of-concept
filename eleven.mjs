@@ -9,6 +9,13 @@ const client = new ElevenLabsClient({
   apiKey: process.env.ELEVENLABS_API_KEY,
 });
 
+const THERAPIST = 'WuBPEavIaQB56EnsGvFh';
+const MARK = 'UgBBYS2sOqTuMpoF3BR0';
+const VICTORIA = 'qSeXEcewz7tA0Q0qk9fH';
+const KELLI_LASHEA = 'Z5JpFCNFIz8Nhe4KEikq';
+const JOSH_KIDS = 'nzFihrBIvB34imQBuxub';
+const VOICE_ID = JOSH_KIDS;
+
 const file_name = 'transcript.mp3';
 const transcript = `
 Hi Kevin. We're gonna rock this demo. This is a demo of an AI voice sample!
@@ -30,7 +37,7 @@ You must take care of yourself to take care of your child.
 `;
 
 const { data, rawResponse } = await client.textToSpeech
-  .convert('Z5JpFCNFIz8Nhe4KEikq', {
+  .convert(VOICE_ID, {
     text: transcript,
     modelId: 'eleven_multilingual_v2',
   })
